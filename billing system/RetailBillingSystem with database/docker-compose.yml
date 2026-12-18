@@ -1,0 +1,44 @@
+services:
+
+  mysql:
+    image: mysql:8.4
+    container_name: retail-mysql
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: retail_billing
+      MYSQL_USER: retail_user
+      MYSQL_PASSWORD: "Om@1234"
+
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./retail_billing.sql:/docker-entrypoint-initdb.d/retail_billing.sql:ro
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  app:
+    build: .
+    image: retail-billing-app
+    container_name: retail-java
+
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/retail_billing
+      DB_USER: retail_user
+      DB_PASSWORD: "Om@1234"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    stdin_open: true
+    tty: true
+
+volumes:
+  mysql_data:
